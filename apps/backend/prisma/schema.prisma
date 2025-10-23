@@ -1,0 +1,107 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  name      String
+  password  String
+  role      Role     @default(VENDEDOR)
+  xp        Int      @default(0)
+  level     Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  actions   Action[]
+  badges    UserBadge[]
+  goals     UserGoal[]
+}
+
+model Badge {
+  id          String   @id @default(uuid())
+  name        String
+  description String
+  xpBonus     Int
+  imageUrl    String?
+  trigger     String
+  createdAt   DateTime @default(now())
+
+  users       UserBadge[]
+}
+
+model UserBadge {
+  id        String   @id @default(uuid())
+  userId    String
+  badgeId   String
+  earnedAt  DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id])
+  badge     Badge    @relation(fields: [badgeId], references: [id])
+
+  @@unique([userId, badgeId])
+}
+
+model Action {
+  id        String     @id @default(uuid())
+  type      ActionType
+  xpEarned  Int
+  metadata  Json?
+  userId    String
+  createdAt DateTime   @default(now())
+
+  user      User       @relation(fields: [userId], references: [id])
+}
+
+model Goal {
+  id          String   @id @default(uuid())
+  name        String
+  description String
+  type        GoalType
+  target      Int
+  xpReward    Int
+  startDate   DateTime
+  endDate     DateTime
+  createdAt   DateTime @default(now())
+
+  userGoals   UserGoal[]
+}
+
+model UserGoal {
+  id          String   @id @default(uuid())
+  userId      String
+  goalId      String
+  progress    Int      @default(0)
+  completed   Boolean  @default(false)
+  completedAt DateTime?
+
+  user        User     @relation(fields: [userId], references: [id])
+  goal        Goal     @relation(fields: [goalId], references: [id])
+
+  @@unique([userId, goalId])
+}
+
+enum Role {
+  VENDEDOR
+  GESTOR
+  ADMIN
+}
+
+enum ActionType {
+  LIGACAO
+  VENDA
+  META_DIARIA
+  META_SEMANAL
+  META_MENSAL
+}
+
+enum GoalType {
+  LIGACOES
+  VENDAS
+  VALOR_VENDIDO
+}
